@@ -1,0 +1,35 @@
+﻿"""Typed application settings loaded from environment / .env file."""
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    # Application
+    app_name: str = "AI Monitoring Platform"
+    app_version: str = "0.1.0"
+    environment: str = "development"
+    log_level: str = "INFO"
+
+    # API
+    api_v1_prefix: str = "/api/v1"
+
+    # Database (used from step 3)
+    database_url: str = "sqlite:///./monitoring.db"
+
+    # Security (used from step 5)
+    jwt_secret_key: str = "change-me-generate-a-strong-value"
+    jwt_algorithm: str = "HS256"
+    jwt_access_token_expire_minutes: int = 60
+
+    # Collector (used from step 3)
+    collector_interval_seconds: int = 15
+    collector_timeout_seconds: float = 3.0
+
+
+settings = Settings()
