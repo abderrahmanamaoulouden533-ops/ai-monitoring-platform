@@ -8,16 +8,31 @@ EMSI Rabat - 5IIR- IADATA1 - Pr. Yassine Rhazali - 2026-2027
 - Ahmed Slimi
 
 ## Statut
-Etape 1/10 - squelette du projet.
+Étape 2/10 - premier service IA simulé.
 
-## Demarrage rapide (Windows)
+## Démarrage rapide (Windows)
 
     scripts\setup_env.bat
     scripts\run_api.bat
 
 Puis ouvrir http://localhost:8000/health et http://localhost:8000/docs.
 
-## Demarrage rapide (Linux / macOS)
+## Service IA simulé A
+
+    scripts\run_service_a.bat
+
+Ou :
+
+    uvicorn simulated_services.service_a.main:app --reload --port 8101
+
+Endpoints : `http://localhost:8101/health`, `/metrics`, `/predict`, `/docs`.
+Voir `docs/simulated_service_a.md` pour l'injection de pannes.
+
+## Tests
+
+    pytest
+
+## Démarrage rapide (Linux / macOS)
 
     python -m venv .venv
     source .venv/bin/activate
@@ -25,7 +40,3 @@ Puis ouvrir http://localhost:8000/health et http://localhost:8000/docs.
     pip install -r requirements-dev.txt
     cp .env.example .env
     uvicorn app.main:app --reload --port 8000
-
-## Tests
-
-    pytest
