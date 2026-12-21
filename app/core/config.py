@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     # API
     api_v1_prefix: str = "/api/v1"
 
-    # Database (used from step 3)
+    # Database
     database_url: str = "sqlite:///./monitoring.db"
 
     # Security (used from step 5)
@@ -27,9 +27,13 @@ class Settings(BaseSettings):
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
 
-    # Collector (used from step 3)
+    # Collector
+    collector_enabled: bool = True
     collector_interval_seconds: int = 15
     collector_timeout_seconds: float = 3.0
+
+    # Simple alert thresholds
+    alert_error_rate_threshold: float = 0.05
 
 
 settings = Settings()
