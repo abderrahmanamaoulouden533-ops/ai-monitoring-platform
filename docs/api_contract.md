@@ -6,13 +6,13 @@ Base : `/api/v1`. Auth : JWT Bearer (a partir de l'etape 5).
 |---|---|---|---|
 | GET | `/health` (hors v1) | Liveness de la plateforme | 1 |
 | POST | `/api/v1/services` | Enregistrer un service | 4 |
-| GET | `/api/v1/services` | Lister les services | 4 |
+| GET | `/api/v1/services` | Lister les services (lecture seule des l'etape 3) | 3 / 4 |
 | PATCH | `/api/v1/services/{id}` | Modifier un service | 4 |
 | DELETE | `/api/v1/services/{id}` | Supprimer un service | 4 |
 | GET | `/api/v1/services/{id}/metrics` | Metriques d'un service | 3 |
 | GET | `/api/v1/health/overall` | Sante globale | 3 |
-| GET | `/api/v1/alerts` | Lister les alertes | 6 |
-| PATCH | `/api/v1/alerts/{id}` | Confirmer / ignorer / cloturer | 6 |
+| GET | `/api/v1/alerts` | Lister les alertes | 3 / 6 |
+| PATCH | `/api/v1/alerts/{id}` | Confirmer / ignorer / cloturer | 3 / 6 |
 | GET | `/api/v1/metrics/summary` | Agregats tableau de bord | 8 |
 
 Routes ajoutees (a signaler) : `/api/v1/auth/login` (etape 5).

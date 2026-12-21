@@ -8,35 +8,43 @@ EMSI Rabat - 5IIR- IADATA1 - Pr. Yassine Rhazali - 2026-2027
 - Ahmed Slimi
 
 ## Statut
-Étape 2/10 - premier service IA simulé.
+Etape 3/10 - tranche verticale minimale (collecte, SQLite, Streamlit, alerte simple).
 
-## Démarrage rapide (Windows)
+## Installation
 
     scripts\setup_env.bat
-    scripts\run_api.bat
 
-Puis ouvrir http://localhost:8000/health et http://localhost:8000/docs.
+## Demarrage complet (3 terminaux, venv active dans chacun)
 
-## Service IA simulé A
-
-    scripts\run_service_a.bat
-
-Ou :
+Terminal 1 - service IA simule A :
 
     uvicorn simulated_services.service_a.main:app --reload --port 8101
 
-Endpoints : `http://localhost:8101/health`, `/metrics`, `/predict`, `/docs`.
-Voir `docs/simulated_service_a.md` pour l'injection de pannes.
+Terminal 2 - API de monitoring :
+
+    python scripts\seed.py
+    uvicorn app.main:app --reload --port 8000
+
+Terminal 3 - interface Streamlit :
+
+    streamlit run ui\streamlit_app.py --server.port 8501
+
+Puis ouvrir http://localhost:8501.
+
+Pour accelerer la collecte en demo, modifier `.env` :
+
+    COLLECTOR_INTERVAL_SECONDS=5
+
+## Declencher une alerte de demonstration
+
+Injecter une panne sur service A :
+
+    Invoke-RestMethod -Method Post -Uri http://localhost:8101/_admin/fault -ContentType "application/json" -Body '{"down":true}'
+
+Attendre un cycle de collecte, consulter Streamlit, puis arreter la panne :
+
+    Invoke-RestMethod -Method Post -Uri http://localhost:8101/_admin/fault/reset
 
 ## Tests
 
     pytest
-
-## Démarrage rapide (Linux / macOS)
-
-    python -m venv .venv
-    source .venv/bin/activate
-    python -m pip install --upgrade pip
-    pip install -r requirements-dev.txt
-    cp .env.example .env
-    uvicorn app.main:app --reload --port 8000
