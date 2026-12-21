@@ -1,4 +1,10 @@
-﻿"""Aggregates all v1 routers. Empty at step 1, filled from step 3 onward."""
+﻿"""Aggregates all v1 routers."""
 from fastapi import APIRouter
 
+from app.api.v1.routers import alerts, health, metrics, services
+
 api_router = APIRouter()
+api_router.include_router(health.router)
+api_router.include_router(services.router)
+api_router.include_router(metrics.router)
+api_router.include_router(alerts.router)
