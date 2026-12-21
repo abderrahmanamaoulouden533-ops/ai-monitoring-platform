@@ -7,5 +7,5 @@ if not exist ".venv\Scripts\activate.bat" (
 )
 
 call .venv\Scripts\activate.bat
-streamlit run ui\streamlit_app.py --server.port 8501
+streamlit run ui\streamlit_app.py --server.port 8502
 endlocal

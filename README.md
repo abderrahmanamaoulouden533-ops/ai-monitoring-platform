@@ -27,9 +27,9 @@ Terminal 2 - API de monitoring :
 
 Terminal 3 - interface Streamlit :
 
-    streamlit run ui\streamlit_app.py --server.port 8501
+    streamlit run ui\streamlit_app.py --server.port 8502
 
-Puis ouvrir http://localhost:8501.
+Puis ouvrir http://localhost:8502.
 
 Pour accelerer la collecte en demo, modifier `.env` :
 
