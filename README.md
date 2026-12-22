@@ -95,3 +95,10 @@ Resultat attendu : 77 tests verts ; benchmark sous 15 ms sur les endpoints cles.
 - Rate limiting 120 req/min (configurable), HTTP 429 + `Retry-After`.
 - Erreurs JSON structurees (`detail`, `code`) pour 401/403/404/409/422/429/500.
 - En-tete `X-Process-Time-Ms` sur chaque reponse, log des requetes lentes.
+
+---
+
+## Livrables finaux
+
+- `deliverables/Rapport_Mini_Projet_17_Abderrahman_Amaoulouden_Ahmed_Slimi.pdf` — rapport technique complet
+- `deliverables/Soutenance_Mini_Projet_17_Abderrahman_Amaoulouden_Ahmed_Slimi.pptx` — support de soutenance
