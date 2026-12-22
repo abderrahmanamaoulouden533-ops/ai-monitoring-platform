@@ -24,9 +24,24 @@ Base : `/api/v1`. Auth : JWT Bearer (etape 5).
 
 | Methode | Endpoint | Role requis | Description | Etape |
 |---|---|---|---|---|
-| GET | `/api/v1/alerts` | viewer+ | Lister les alertes | 3 / 6 |
-| PATCH | `/api/v1/alerts/{id}` | viewer+ | Confirmer / ignorer / cloturer | 3 / 6 |
+| GET | `/api/v1/alerts` | viewer+ | Lister (filtres `status`, `service_id`, `severity`, `metric_name`, `since`, `until`) | 3 / 6 |
+| PATCH | `/api/v1/alerts/{id}` | viewer+ | Transition de statut (`open`/`acknowledged`/`ignored`/`closed`) | 3 / 6 |
 | GET | `/api/v1/health/overall` | viewer+ | Sante globale | 3 |
+
+Transitions autorisees :
+
+- `open` -> `acknowledged`, `ignored`, `closed`
+- `acknowledged` -> `closed`, `ignored`, `open`
+- `ignored` -> `open`, `closed`
+- `closed` -> `open`
+
+Toute transition interdite renvoie `409`.
+
+## Audit
+
+| Methode | Endpoint | Role requis | Description | Etape |
+|---|---|---|---|---|
+| GET | `/api/v1/audit-logs` | admin | Journal des actions sensibles | 6 |
 
 ## Meta
 

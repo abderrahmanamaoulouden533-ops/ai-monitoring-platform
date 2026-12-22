@@ -1,4 +1,4 @@
-"""Periodic collector for health checks and metrics (step 3)."""
+﻿"""Periodic collector for health checks and metrics."""
 from __future__ import annotations
 
 import asyncio
@@ -14,7 +14,8 @@ from app.db.models import HealthCheck, MetricSample, Service
 from app.db.session import SessionLocal
 from app.services.alerts import (
     create_availability_alert,
-    evaluate_error_rate_alert,
+    evaluate_service_metrics,
+    resolve_availability_alert,
 )
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,10 @@ async def collect_service_once(
             service_name=service.name,
             reason=error_message or "health check failed",
         )
+    else:
+        resolve_availability_alert(
+            db, service_id=service.id, service_name=service.name
+        )
 
     try:
         response = await client.get(f"{base}/metrics", timeout=timeout)
@@ -98,20 +103,11 @@ async def collect_service_once(
     db.add(sample)
     db.commit()
 
-    if sample.status == "down" or sample.availability < 1.0:
-        create_availability_alert(
-            db,
-            service_id=service.id,
-            service_name=service.name,
-            reason=f"metrics status={sample.status}, availability={sample.availability}",
-        )
-
-    evaluate_error_rate_alert(
+    evaluate_service_metrics(
         db,
         service_id=service.id,
         service_name=service.name,
-        error_rate=sample.error_rate,
-        threshold=settings.alert_error_rate_threshold,
+        sample=sample,
     )
 
 

@@ -8,6 +8,7 @@ from app.api.deps import get_current_user, require_role
 from app.api.v1.schemas import ServiceCreate, ServiceRead, ServiceUpdate
 from app.db.models import HealthCheck, Service, User
 from app.db.session import get_db
+from app.services.audit import log_audit
 
 router = APIRouter(prefix="/services", tags=["services"])
 
@@ -37,7 +38,7 @@ def _to_service_read(db: Session, service: Service) -> ServiceRead:
 def create_service(
     payload: ServiceCreate,
     db: Session = Depends(get_db),
-    _current_user: User = Depends(require_role("admin")),
+    current_user: User = Depends(require_role("admin")),
 ) -> ServiceRead:
     existing = db.query(Service).filter(Service.name == payload.name).first()
     if existing is not None:
@@ -56,6 +57,15 @@ def create_service(
     db.add(service)
     db.commit()
     db.refresh(service)
+
+    log_audit(
+        db,
+        username=current_user.username,
+        action="service.create",
+        entity="service",
+        entity_id=service.id,
+        details={"name": service.name, "base_url": service.base_url},
+    )
     return _to_service_read(db, service)
 
 
@@ -89,7 +99,7 @@ def update_service(
     service_id: int,
     payload: ServiceUpdate,
     db: Session = Depends(get_db),
-    _current_user: User = Depends(require_role("admin")),
+    current_user: User = Depends(require_role("admin")),
 ) -> ServiceRead:
     service = db.get(Service, service_id)
     if service is None:
@@ -115,6 +125,15 @@ def update_service(
 
     db.commit()
     db.refresh(service)
+
+    log_audit(
+        db,
+        username=current_user.username,
+        action="service.update",
+        entity="service",
+        entity_id=service.id,
+        details={"updated_fields": sorted(update_data.keys())},
+    )
     return _to_service_read(db, service)
 
 
@@ -122,12 +141,22 @@ def update_service(
 def delete_service(
     service_id: int,
     db: Session = Depends(get_db),
-    _current_user: User = Depends(require_role("admin")),
+    current_user: User = Depends(require_role("admin")),
 ) -> Response:
     service = db.get(Service, service_id)
     if service is None:
         raise HTTPException(status_code=404, detail="Service not found")
 
+    service_name = service.name
     db.delete(service)
     db.commit()
+
+    log_audit(
+        db,
+        username=current_user.username,
+        action="service.delete",
+        entity="service",
+        entity_id=service_id,
+        details={"name": service_name},
+    )
     return Response(status_code=204)

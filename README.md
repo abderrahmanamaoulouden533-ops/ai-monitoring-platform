@@ -8,7 +8,7 @@ EMSI Rabat - 5IIR- IADATA1 - Pr. Yassine Rhazali - 2026-2027
 - Ahmed Slimi
 
 ## Statut
-Etape 5/10 - authentification JWT et roles admin/viewer.
+Etape 6/10 - moteur d'alertes complet (multi-seuils, auto-resolution, cycle de vie, audit).
 
 ## Installation
 
@@ -18,8 +18,6 @@ Etape 5/10 - authentification JWT et roles admin/viewer.
 
 - `admin` / `admin-change-me` (role admin)
 - `viewer` / `viewer-change-me` (role viewer)
-
-Changer ces valeurs dans `.env` avant toute demonstration publique.
 
 ## Demarrage complet (4 terminaux, venv active dans chacun)
 
@@ -40,17 +38,29 @@ Terminal 4 - Streamlit :
 
     streamlit run ui\streamlit_app.py --server.port 8502
 
-Puis ouvrir http://localhost:8502, se connecter avec `admin` ou `viewer`.
+Puis ouvrir http://localhost:8502 et se connecter.
 
-## Exemple d'appel API (PowerShell)
+## Seuils d'alerte (.env)
 
-    $login = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/v1/auth/login `
-      -ContentType "application/json" `
-      -Body '{"username":"admin","password":"admin-change-me"}'
+- `ALERT_ERROR_RATE_THRESHOLD=0.05`
+- `ALERT_LATENCY_AVG_MS_THRESHOLD=20.0`
+- `ALERT_LATENCY_P95_MS_THRESHOLD=40.0`
+- disponibilite < 1.0 -> alerte critique `availability`
 
-    $headers = @{ Authorization = "Bearer $($login.access_token)" }
+## Scenario de demo auto-resolution
 
-    Invoke-RestMethod -Uri http://localhost:8000/api/v1/health/overall -Headers $headers
+1. Injecter une panne sur service A :
+
+    Invoke-RestMethod -Method Post -Uri http://localhost:8101/_admin/fault -ContentType "application/json" -Body '{"down":true}'
+
+2. Attendre un cycle (~15 s), rafraichir Streamlit : alerte `availability` ouverte.
+3. Retablir le service :
+
+    Invoke-RestMethod -Method Post -Uri http://localhost:8101/_admin/fault/reset
+
+4. Attendre un cycle : l'alerte est automatiquement cloturee (`resolved_by = system`).
+
+Pour la latence : injecter `{"latency_ms": 50}`, attendre un cycle, puis reset + `POST /_admin/metrics/reset` sur le service pour faire retomber la moyenne sous le seuil et declencher l'auto-cloture.
 
 ## Tests
 

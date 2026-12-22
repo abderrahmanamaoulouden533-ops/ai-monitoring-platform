@@ -1,4 +1,4 @@
-"""Streamlit dashboard with JWT authentication."""
+﻿"""Streamlit dashboard with JWT authentication and alert lifecycle actions."""
 from __future__ import annotations
 
 import os
@@ -20,7 +20,7 @@ def _auth_headers() -> dict[str, str]:
 def _handle_unauthorized() -> None:
     st.session_state["token"] = None
     st.session_state["user"] = None
-    st.error("Session expirée. Veuillez vous reconnecter.")
+    st.error("Session expiree. Veuillez vous reconnecter.")
     st.stop()
 
 
@@ -82,8 +82,8 @@ if st.session_state["token"] is None:
     st.stop()
 
 user = st.session_state["user"]
-st.sidebar.write(f"Connecté : **{user['username']}** ({user['role']})")
-if st.sidebar.button("Se déconnecter"):
+st.sidebar.write(f"Connecte : **{user['username']}** ({user['role']})")
+if st.sidebar.button("Se deconnecter"):
     st.session_state["token"] = None
     st.session_state["user"] = None
     st.rerun()
@@ -168,24 +168,67 @@ else:
             use_container_width=True,
         )
 
-st.subheader("Alertes ouvertes")
+st.subheader("Alertes")
+status_filter = st.selectbox(
+    "Filtrer par statut",
+    ["open", "acknowledged", "ignored", "closed", "all"],
+    index=0,
+)
+
+alerts_path = (
+    "/api/v1/alerts?limit=200"
+    if status_filter == "all"
+    else f"/api/v1/alerts?status={status_filter}&limit=200"
+)
 try:
-    alerts = api_get("/api/v1/alerts?status=open")
+    alerts = api_get(alerts_path)
 except Exception as exc:
     st.error(f"Erreur chargement alertes : {exc}")
     alerts = []
 
 if not alerts:
-    st.success("Aucune alerte ouverte.")
+    st.success("Aucune alerte pour ce filtre.")
 else:
+    actions_by_status = {
+        "open": [
+            ("Acquitter", "acknowledged"),
+            ("Ignorer", "ignored"),
+            ("Cloturer", "closed"),
+        ],
+        "acknowledged": [
+            ("Cloturer", "closed"),
+            ("Ignorer", "ignored"),
+            ("Rouvrir", "open"),
+        ],
+        "ignored": [
+            ("Rouvrir", "open"),
+            ("Cloturer", "closed"),
+        ],
+        "closed": [
+            ("Rouvrir", "open"),
+        ],
+    }
+
     for alert in alerts:
         st.warning(
-            f"[{alert['severity']}] {alert['message']} "
-            f"(observe={alert['observed_value']}, seuil={alert['threshold_value']})"
+            f"[{alert['severity']}] ({alert['status']}) {alert['metric_name']} - "
+            f"{alert['message']} (observe={alert['observed_value']}, "
+            f"seuil={alert['threshold_value']})"
         )
-        if st.button("Cloturer l'alerte", key=f"close-{alert['id']}"):
-            try:
-                api_patch(f"/api/v1/alerts/{alert['id']}", {"status": "closed"})
-                st.rerun()
-            except Exception as exc:
-                st.error(f"Erreur cloture alerte : {exc}")
+        cols = st.columns(len(actions_by_status.get(alert["status"], [])))
+        for idx, (label, target_status) in enumerate(
+            actions_by_status.get(alert["status"], [])
+        ):
+            with cols[idx]:
+                if st.button(
+                    label,
+                    key=f"{alert['id']}-{target_status}",
+                ):
+                    try:
+                        api_patch(
+                            f"/api/v1/alerts/{alert['id']}",
+                            {"status": target_status},
+                        )
+                        st.rerun()
+                    except Exception as exc:
+                        st.error(f"Erreur transition alerte : {exc}")

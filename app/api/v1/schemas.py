@@ -142,3 +142,15 @@ class OverallHealth(BaseModel):
     open_alerts: int
     overall_status: str
     timestamp: datetime
+
+
+class AuditLogRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    timestamp: datetime
+    username: str
+    action: str
+    entity: str
+    entity_id: int | None = None
+    details: str | None = None

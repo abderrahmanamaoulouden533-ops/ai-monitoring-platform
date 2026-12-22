@@ -38,8 +38,10 @@ class Settings(BaseSettings):
     collector_interval_seconds: int = 15
     collector_timeout_seconds: float = 3.0
 
-    # Simple alert thresholds
+    # Alert thresholds
     alert_error_rate_threshold: float = 0.05
+    alert_latency_avg_ms_threshold: float = 20.0
+    alert_latency_p95_ms_threshold: float = 40.0
 
 
 settings = Settings()
