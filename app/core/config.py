@@ -43,5 +43,13 @@ class Settings(BaseSettings):
     alert_latency_avg_ms_threshold: float = 20.0
     alert_latency_p95_ms_threshold: float = 40.0
 
+    # Rate limiting
+    rate_limit_enabled: bool = True
+    rate_limit_requests_per_minute: int = 120
+    rate_limit_window_seconds: int = 60
+
+    # Performance
+    slow_request_threshold_ms: float = 500.0
+
 
 settings = Settings()
