@@ -4,8 +4,9 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user, require_role
 from app.api.v1.schemas import ServiceCreate, ServiceRead, ServiceUpdate
-from app.db.models import HealthCheck, Service
+from app.db.models import HealthCheck, Service, User
 from app.db.session import get_db
 
 router = APIRouter(prefix="/services", tags=["services"])
@@ -36,6 +37,7 @@ def _to_service_read(db: Session, service: Service) -> ServiceRead:
 def create_service(
     payload: ServiceCreate,
     db: Session = Depends(get_db),
+    _current_user: User = Depends(require_role("admin")),
 ) -> ServiceRead:
     existing = db.query(Service).filter(Service.name == payload.name).first()
     if existing is not None:
@@ -61,6 +63,7 @@ def create_service(
 def list_services(
     enabled: bool | None = Query(default=None),
     db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
 ) -> list[ServiceRead]:
     query = db.query(Service).order_by(Service.id)
     if enabled is not None:
@@ -73,6 +76,7 @@ def list_services(
 def get_service(
     service_id: int,
     db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
 ) -> ServiceRead:
     service = db.get(Service, service_id)
     if service is None:
@@ -85,6 +89,7 @@ def update_service(
     service_id: int,
     payload: ServiceUpdate,
     db: Session = Depends(get_db),
+    _current_user: User = Depends(require_role("admin")),
 ) -> ServiceRead:
     service = db.get(Service, service_id)
     if service is None:
@@ -117,6 +122,7 @@ def update_service(
 def delete_service(
     service_id: int,
     db: Session = Depends(get_db),
+    _current_user: User = Depends(require_role("admin")),
 ) -> Response:
     service = db.get(Service, service_id)
     if service is None:

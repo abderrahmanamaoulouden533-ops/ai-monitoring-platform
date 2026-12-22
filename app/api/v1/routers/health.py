@@ -6,15 +6,19 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user
 from app.api.v1.schemas import OverallHealth
-from app.db.models import Alert, HealthCheck, Service
+from app.db.models import Alert, HealthCheck, Service, User
 from app.db.session import get_db
 
 router = APIRouter(prefix="/health", tags=["health"])
 
 
 @router.get("/overall", response_model=OverallHealth)
-def overall_health(db: Session = Depends(get_db)) -> OverallHealth:
+def overall_health(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+) -> OverallHealth:
     services = (
         db.query(Service)
         .filter(Service.enabled.is_(True))
