@@ -24,7 +24,7 @@ Base : `/api/v1`. Auth : JWT Bearer (etape 5).
 
 | Methode | Endpoint | Role requis | Description | Etape |
 |---|---|---|---|---|
-| GET | `/api/v1/alerts` | viewer+ | Lister (filtres `status`, `service_id`, `severity`, `metric_name`, `since`, `until`) | 3 / 6 |
+| GET | `/api/v1/alerts` | viewer+ | Lister (filtres `status`, `service_id`, `severity`, `metric_name`, `since`, `until`) ; chaque element inclut `type` (`threshold` ou `anomaly`) | 3 / 6 / 7 |
 | PATCH | `/api/v1/alerts/{id}` | viewer+ | Transition de statut (`open`/`acknowledged`/`ignored`/`closed`) | 3 / 6 |
 | GET | `/api/v1/health/overall` | viewer+ | Sante globale | 3 |
 
@@ -36,6 +36,15 @@ Transitions autorisees :
 - `closed` -> `open`
 
 Toute transition interdite renvoie `409`.
+
+### Types d'alertes (`type`)
+
+Chaque alerte retournee par `GET /api/v1/alerts` contient un champ `type` :
+
+- `threshold` : seuil fixe configure (ex. `error_rate > 0.05`, `latency_p95_ms > 40.0`, ou indisponibilite).
+- `anomaly` : detection data-driven (z-score glissant, deviation relative sur baseline constante, ou Isolation Forest). Le champ `message` contient l'explication lisible (baseline, ecarts-types ou score), `observed_value` la valeur courante et `threshold_value` la moyenne de baseline.
+
+Le filtrage par `type` (`threshold` / `anomaly`) est expose dans l'interface Streamlit (filtrage cote client).
 
 ## Audit
 
