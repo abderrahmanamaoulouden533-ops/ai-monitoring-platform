@@ -1,4 +1,4 @@
-"""Minimal Streamlit dashboard for step 3: overall health, metrics and alerts."""
+"""Streamlit dashboard with JWT authentication."""
 from __future__ import annotations
 
 import os
@@ -10,14 +10,39 @@ import streamlit as st
 API_BASE_URL = os.getenv("API_BASE_URL", "http://localhost:8000").rstrip("/")
 
 
+def _auth_headers() -> dict[str, str]:
+    token = st.session_state.get("token")
+    if token:
+        return {"Authorization": f"Bearer {token}"}
+    return {}
+
+
+def _handle_unauthorized() -> None:
+    st.session_state["token"] = None
+    st.session_state["user"] = None
+    st.error("Session expirée. Veuillez vous reconnecter.")
+    st.stop()
+
+
 def api_get(path: str):
-    response = httpx.get(f"{API_BASE_URL}{path}", timeout=5.0)
+    response = httpx.get(
+        f"{API_BASE_URL}{path}", headers=_auth_headers(), timeout=5.0
+    )
+    if response.status_code == 401:
+        _handle_unauthorized()
     response.raise_for_status()
     return response.json()
 
 
 def api_patch(path: str, payload: dict):
-    response = httpx.patch(f"{API_BASE_URL}{path}", json=payload, timeout=5.0)
+    response = httpx.patch(
+        f"{API_BASE_URL}{path}",
+        json=payload,
+        headers=_auth_headers(),
+        timeout=5.0,
+    )
+    if response.status_code == 401:
+        _handle_unauthorized()
     response.raise_for_status()
     return response.json()
 
@@ -25,6 +50,43 @@ def api_patch(path: str, payload: dict):
 st.set_page_config(page_title="AI Monitoring Platform", layout="wide")
 st.title("AI Monitoring Platform")
 st.caption(f"API cible : {API_BASE_URL}")
+
+if "token" not in st.session_state:
+    st.session_state["token"] = None
+if "user" not in st.session_state:
+    st.session_state["user"] = None
+
+if st.session_state["token"] is None:
+    st.subheader("Connexion")
+    with st.form("login_form"):
+        username = st.text_input("Utilisateur", value="admin")
+        password = st.text_input("Mot de passe", type="password")
+        submitted = st.form_submit_button("Se connecter")
+    if submitted:
+        try:
+            response = httpx.post(
+                f"{API_BASE_URL}/api/v1/auth/login",
+                json={"username": username, "password": password},
+                timeout=5.0,
+            )
+            if response.status_code == 401:
+                st.error("Identifiants invalides.")
+            else:
+                response.raise_for_status()
+                data = response.json()
+                st.session_state["token"] = data["access_token"]
+                st.session_state["user"] = data["user"]
+                st.rerun()
+        except Exception as exc:
+            st.error(f"Echec de connexion : {exc}")
+    st.stop()
+
+user = st.session_state["user"]
+st.sidebar.write(f"Connecté : **{user['username']}** ({user['role']})")
+if st.sidebar.button("Se déconnecter"):
+    st.session_state["token"] = None
+    st.session_state["user"] = None
+    st.rerun()
 
 if st.button("Rafraichir"):
     st.rerun()
