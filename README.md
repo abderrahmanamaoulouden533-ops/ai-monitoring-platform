@@ -8,7 +8,7 @@ EMSI Rabat - 5IIR- IADATA1 - Pr. Yassine Rhazali - 2026-2027
 - Ahmed Slimi
 
 ## Statut
-Etape 8/10 - moteur d'alertes complet + detection d'anomalies data-driven (z-score, deviation relative, Isolation Forest) et UI explicable avec filtres par type.
+Etape 9/10 - moteur d'alertes complet + detection d'anomalies data-driven (z-score, deviation relative, Isolation Forest) et UI explicable avec filtres par type.
 
 ## Installation
 
@@ -108,3 +108,13 @@ attendre un cycle (~15 s), rafraichir Streamlit, puis reinitialiser :
     pytest -q
 
 La suite inclut `tests/test_step7_anomaly.py` (z-score, deviation relative, Isolation Forest, auto-cloture et integration collecteur).
+
+## Etape 9 - qualite, securite et performance
+
+- Rate limiting en memoire (120 req/min par defaut, configurable via `.env`), HTTP 429 + `Retry-After`.
+- Erreurs JSON structurees (`detail`, `code`) pour 401/403/404/409/422/429/500.
+- En-tete `X-Process-Time-Ms` sur chaque reponse, log des requetes lentes.
+- Script de mesure : `python scripts\benchmark.py` (API demarree).
+- Tests : `pytest` (77 tests attendus).
+
+Voir `docs/step9_quality.md`.

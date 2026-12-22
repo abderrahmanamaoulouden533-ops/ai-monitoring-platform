@@ -57,3 +57,22 @@ Le filtrage par `type` (`threshold` / `anomaly`) est expose dans l'interface Str
 | Methode | Endpoint | Auth | Description |
 |---|---|---|---|
 | GET | `/health` | public | Liveness de la plateforme |
+
+## Format des erreurs
+
+Toutes les erreurs renvoient un JSON structure avec `detail` et `code`.
+
+Codes : `VALIDATION_ERROR` (422), `UNAUTHORIZED` (401), `FORBIDDEN` (403), `NOT_FOUND` (404), `CONFLICT` (409), `RATE_LIMITED` (429), `INTERNAL_ERROR` (500).
+
+## Limitation de requetes
+
+- Middleware en memoire, cle `(client IP, methode, chemin)`.
+- Defaut : 120 requetes / 60 s, configurable via `.env`.
+- Depassement : HTTP 429 avec `Retry-After`.
+- `/health` et documentation exclus.
+- Limite : non distribue.
+
+## Temps de reponse
+
+- En-tete `X-Process-Time-Ms` sur chaque reponse.
+- Avertissement log si duree > `SLOW_REQUEST_THRESHOLD_MS`.
