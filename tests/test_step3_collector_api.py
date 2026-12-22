@@ -1,4 +1,4 @@
-"""Step 3 tests: collector persistence, simple alerting and minimal API."""
+﻿"""Step 3 tests: collector persistence, simple alerting and minimal API."""
 from __future__ import annotations
 
 import asyncio
@@ -15,7 +15,8 @@ from app.db.models import Alert, HealthCheck, MetricSample, Service
 from app.db.session import Base, get_db
 from app.main import app
 from app.services.collector import collect_service_once
-
+from app.api.deps import get_current_user
+from app.db.models import Service, User  
 
 @pytest.fixture
 def db_session_factory(tmp_path):
@@ -160,7 +161,18 @@ def api_client(db_session_factory):
         finally:
             db.close()
 
+    def override_get_current_user():
+        return User(
+            id=1,
+            username="test_admin",
+            hashed_password="x",
+            role="admin",
+            is_active=True,
+            created_at=datetime.now(timezone.utc),
+        )
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
     client = TestClient(app)
     yield client
     app.dependency_overrides.clear()
@@ -263,7 +275,7 @@ def test_api_patch_alert_closes_it(api_client, db_session_factory):
     payload = patch_resp.json()
     assert payload["status"] == "closed"
     assert payload["resolved_at"] is not None
-    assert payload["resolved_by"] == "viewer"
+    assert payload["resolved_by"] == "test_admin"
 
     open_resp = api_client.get("/api/v1/alerts?status=open")
     assert open_resp.status_code == 200

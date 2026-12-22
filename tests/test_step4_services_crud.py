@@ -11,7 +11,8 @@ from sqlalchemy.orm import sessionmaker
 from app.db.models import Alert, HealthCheck, MetricSample, Service  # noqa: F401
 from app.db.session import Base, get_db
 from app.main import app
-
+from app.api.deps import get_current_user
+from app.db.models import Service, User  
 
 @pytest.fixture
 def db_session_factory(tmp_path):
@@ -48,7 +49,18 @@ def api_client(db_session_factory):
         finally:
             db.close()
 
+    def override_get_current_user():
+        return User(
+            id=1,
+            username="test_admin",
+            hashed_password="x",
+            role="admin",
+            is_active=True,
+            created_at=datetime.now(timezone.utc),
+        )
+
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = override_get_current_user
     client = TestClient(app)
     yield client
     app.dependency_overrides.clear()
