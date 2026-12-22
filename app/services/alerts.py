@@ -31,6 +31,7 @@ def create_or_update_open_alert(
         .filter(
             Alert.service_id == service_id,
             Alert.metric_name == metric_name,
+            Alert.type == alert_type,
             Alert.status.in_(ACTIVE_STATUSES),
         )
         .order_by(Alert.id.desc())
@@ -68,17 +69,16 @@ def auto_close_resolved_alert(
     service_id: int,
     metric_name: str,
     reason: str,
+    alert_type: str | None = None,
 ) -> Alert | None:
-    existing = (
-        db.query(Alert)
-        .filter(
-            Alert.service_id == service_id,
-            Alert.metric_name == metric_name,
-            Alert.status.in_(ACTIVE_STATUSES),
-        )
-        .order_by(Alert.id.desc())
-        .first()
+    query = db.query(Alert).filter(
+        Alert.service_id == service_id,
+        Alert.metric_name == metric_name,
+        Alert.status.in_(ACTIVE_STATUSES),
     )
+    if alert_type is not None:
+        query = query.filter(Alert.type == alert_type)
+    existing = query.order_by(Alert.id.desc()).first()
     if existing is None:
         return None
 
@@ -129,6 +129,7 @@ def evaluate_threshold_metric(
         db,
         service_id=service_id,
         metric_name=metric_name,
+        alert_type="threshold",
         reason=f"{metric_name} is back under threshold ({observed_value:.4f} <= {threshold:.4f})",
     )
 
@@ -162,6 +163,7 @@ def resolve_availability_alert(
         db,
         service_id=service_id,
         metric_name="availability",
+        alert_type="threshold",
         reason=f"{service_name} is healthy again",
     )
 
@@ -233,4 +235,12 @@ def evaluate_service_metrics(
         threshold=settings.alert_latency_p95_ms_threshold,
         severity="high",
         label="Latence P95 (ms)",
+    )
+    from app.services.anomaly import evaluate_service_anomalies
+
+    evaluate_service_anomalies(
+        db,
+        service_id=service_id,
+        service_name=service_name,
+        sample=sample,
     )
