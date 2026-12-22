@@ -228,12 +228,17 @@ else:
         "anomaly": "ANOMALY",
     }
 
+    service_names = {s["id"]: s["name"] for s in services}
+
     for alert in alerts:
         alert_type = alert.get("type", "unknown")
         badge = TYPE_BADGES.get(alert_type, alert_type.upper())
+        svc_name = service_names.get(
+            alert.get("service_id"), f"service#{alert.get('service_id')}"
+        )
         header = (
             f"[{badge}] [{alert['severity']}] ({alert['status']}) "
-            f"{alert['metric_name']}"
+            f"{svc_name} / {alert['metric_name']}"
         )
         body = alert["message"]
 
