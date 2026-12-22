@@ -169,11 +169,21 @@ else:
         )
 
 st.subheader("Alertes")
-status_filter = st.selectbox(
-    "Filtrer par statut",
-    ["open", "acknowledged", "ignored", "closed", "all"],
-    index=0,
-)
+
+col_f1, col_f2 = st.columns(2)
+with col_f1:
+    status_filter = st.selectbox(
+        "Filtrer par statut",
+        ["open", "acknowledged", "ignored", "closed", "all"],
+        index=0,
+    )
+with col_f2:
+    type_filter = st.selectbox(
+        "Filtrer par type de detection",
+        ["all", "threshold", "anomaly"],
+        index=0,
+        help="threshold = seuil fixe, anomaly = detection data-driven (z-score / Isolation Forest)",
+    )
 
 alerts_path = (
     "/api/v1/alerts?limit=200"
@@ -185,6 +195,10 @@ try:
 except Exception as exc:
     st.error(f"Erreur chargement alertes : {exc}")
     alerts = []
+
+# Filtrage client-side par type (l'API ne supporte pas encore ce filtre)
+if type_filter != "all":
+    alerts = [a for a in alerts if a.get("type") == type_filter]
 
 if not alerts:
     st.success("Aucune alerte pour ce filtre.")
@@ -209,12 +223,30 @@ else:
         ],
     }
 
+    TYPE_BADGES = {
+        "threshold": "THRESHOLD",
+        "anomaly": "ANOMALY",
+    }
+
     for alert in alerts:
-        st.warning(
-            f"[{alert['severity']}] ({alert['status']}) {alert['metric_name']} - "
-            f"{alert['message']} (observe={alert['observed_value']}, "
-            f"seuil={alert['threshold_value']})"
+        alert_type = alert.get("type", "unknown")
+        badge = TYPE_BADGES.get(alert_type, alert_type.upper())
+        header = (
+            f"[{badge}] [{alert['severity']}] ({alert['status']}) "
+            f"{alert['metric_name']}"
         )
+        body = alert["message"]
+
+        if alert_type == "anomaly":
+            st.info(f"**{header}**")
+        else:
+            st.warning(f"**{header}**")
+        st.write(body)
+        st.caption(
+            f"observe={alert['observed_value']} | "
+            f"seuil/baseline={alert['threshold_value']}"
+        )
+
         cols = st.columns(len(actions_by_status.get(alert["status"], [])))
         for idx, (label, target_status) in enumerate(
             actions_by_status.get(alert["status"], [])
