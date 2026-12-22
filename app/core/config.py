@@ -22,10 +22,16 @@ class Settings(BaseSettings):
     # Database
     database_url: str = "sqlite:///./monitoring.db"
 
-    # Security (used from step 5)
+    # Security
     jwt_secret_key: str = "change-me-generate-a-strong-value"
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
+
+    # Default seed credentials (used only by scripts/seed.py)
+    default_admin_username: str = "admin"
+    default_admin_password: str = "admin-change-me"
+    default_viewer_username: str = "viewer"
+    default_viewer_password: str = "viewer-change-me"
 
     # Collector
     collector_enabled: bool = True
